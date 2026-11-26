@@ -82,7 +82,7 @@ export default function StudentRoutine() {
         .eq('monthly_routine_id', activeRoutine.id)
         .order('block_order')
         .order('order_index'),
-      supabase.from('suggested_weights').select('*').eq('student_id', profile.id)
+      supabase.from('suggested_weights').select('*').eq('student_id', profile.id),
       supabase.from('exercise_overrides').select('*').eq('student_id', profile.id),
     ])
 
