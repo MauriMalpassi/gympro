@@ -76,13 +76,14 @@ export default function StudentRoutine() {
     }
 
     // Traer ejercicios de la rutina activa y pesos sugeridos en paralelo
-    const [{ data: exs }, { data: sw }] = await Promise.all([
+       const [{ data: exs }, { data: sw }, { data: overrides }] = await Promise.all([
       supabase.from('exercises').select('*')
         .eq('training_day_id', activeDay)
         .eq('monthly_routine_id', activeRoutine.id)
         .order('block_order')
         .order('order_index'),
       supabase.from('suggested_weights').select('*').eq('student_id', profile.id)
+      supabase.from('exercise_overrides').select('*').eq('student_id', profile.id),
     ])
 
     const baseExercises = exs || []
@@ -108,6 +109,19 @@ export default function StudentRoutine() {
         }
       })
     }
+    if (overrides?.length) {
+  const overrideMap = {}
+  overrides.forEach(o => { overrideMap[o.exercise_id] = o })
+  baseExercises.forEach(ex => {
+    const ov = overrideMap[ex.id]
+    if (ov) {
+      if (ov.custom_name) ex.name = ov.custom_name
+      if (ov.custom_series) ex.series = ov.custom_series
+      if (ov.custom_reps) ex.reps = ov.custom_reps
+      if (ov.notes) ex.description = ov.notes
+    }
+  })
+}  
     setExercises(baseExercises)
 
     const sugMap = {}
