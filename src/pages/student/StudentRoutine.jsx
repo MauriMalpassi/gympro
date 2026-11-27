@@ -63,66 +63,65 @@ export default function StudentRoutine() {
   }
 
     async function loadRoutine() {
-    // Traer ejercicios base, pesos sugeridos y overrides personalizados en paralelo
-    const [{ data: exs }, { data: sw }, { data: overrides }] = await Promise.all([
-      supabase.from('exercises').select('*').eq('training_day_id', activeDay).order('order_index'),
-      supabase.from('suggested_weights').select('*').eq('student_id', profile.id),
-      supabase.from('exercise_overrides').select('*').eq('student_id', profile.id),
-    ])
-
-    const baseExercises = exs || []
-
-    // Buscar rutina mensual activa para videos
+    // Buscar rutina mensual activa primero
     const { data: activeRoutine } = await supabase
       .from('monthly_routines')
       .select('id')
       .eq('is_active', true)
       .maybeSingle()
 
-    // Buscar todos los videos disponibles (por nombre y por order_index)
-    let videoByIndex = {}
-    let videoByName = {}
-    if (activeRoutine) {
-      const { data: monthlyExs } = await supabase
-        .from('monthly_exercises')
-        .select('order_index, name, video_url')
-        .eq('monthly_routine_id', activeRoutine.id)
-        .eq('training_day_id', activeDay)
-        .order('order_index')
-
-      if (monthlyExs?.length) {
-        monthlyExs.forEach(me => {
-          if (me.video_url && me.video_url !== 'EMPTY' && me.video_url.trim() !== '') {
-            videoByIndex[me.order_index] = me.video_url
-            if (me.name) videoByName[me.name.trim().toLowerCase()] = me.video_url
-          }
-        })
-        baseExercises.forEach(ex => {
-          if (videoByIndex[ex.order_index]) ex.video_url = videoByIndex[ex.order_index]
-        })
-      }
+    if (!activeRoutine) {
+      setExercises([])
+      return
     }
 
-    // Aplicar personalizaciones del profesor para este alumno
-    if (overrides?.length) {
-      const overrideMap = {}
-      overrides.forEach(o => { overrideMap[o.exercise_id] = o })
+    // Traer ejercicios de la rutina activa y pesos sugeridos en paralelo
+       const [{ data: exs }, { data: sw }, { data: overrides }] = await Promise.all([
+      supabase.from('exercises').select('*')
+        .eq('training_day_id', activeDay)
+        .eq('monthly_routine_id', activeRoutine.id)
+        .order('block_order')
+        .order('order_index'),
+      supabase.from('suggested_weights').select('*').eq('student_id', profile.id),
+      supabase.from('exercise_overrides').select('*').eq('student_id', profile.id),
+    ])
+
+    const baseExercises = exs || []
+
+    // Traer monthly_exercises del mismo día para videos
+    const { data: monthlyExs } = await supabase
+      .from('monthly_exercises')
+      .select('name, video_url')
+      .eq('monthly_routine_id', activeRoutine.id)
+      .eq('training_day_id', activeDay)
+
+    if (monthlyExs?.length) {
+      const videoByName = {}
+      monthlyExs.forEach(me => {
+        if (me.video_url && me.video_url !== 'EMPTY' && me.video_url.trim() !== '') {
+          videoByName[me.name.trim().toLowerCase()] = me.video_url
+        }
+      })
       baseExercises.forEach(ex => {
-        const ov = overrideMap[ex.id]
-        if (ov) {
-          if (ov.custom_name) {
-            ex.name = ov.custom_name
-            // Buscar video del ejercicio nuevo por nombre, si no tiene, limpiar
-            const videoNuevo = videoByName[ov.custom_name.trim().toLowerCase()]
-            ex.video_url = videoNuevo || null
-          }
-          if (ov.custom_series) ex.series = ov.custom_series
-          if (ov.custom_reps) ex.reps = ov.custom_reps
-          if (ov.notes) ex.description = ov.notes
+        const key = ex.name.trim().toLowerCase()
+        if (videoByName[key]) {
+          ex.video_url = videoByName[key]
         }
       })
     }
-
+    if (overrides?.length) {
+  const overrideMap = {}
+  overrides.forEach(o => { overrideMap[o.exercise_id] = o })
+  baseExercises.forEach(ex => {
+    const ov = overrideMap[ex.id]
+    if (ov) {
+      if (ov.custom_name) { ex.name = ov.custom_name; ex.video_url = null }
+      if (ov.custom_series) ex.series = ov.custom_series
+      if (ov.custom_reps) ex.reps = ov.custom_reps
+      if (ov.notes) ex.description = ov.notes
+    }
+  })
+}  
     setExercises(baseExercises)
 
     const sugMap = {}
