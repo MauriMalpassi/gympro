@@ -25,7 +25,7 @@ export default function TeacherDashboard() {
   const [overrides, setOverrides] = useState({})
   const [showOverrideModal, setShowOverrideModal] = useState(false)
   const [editingOverride, setEditingOverride] = useState(null)
-  const [overrideForm, setOverrideForm] = useState({ custom_name: '', custom_series: '', custom_reps: '', notes: '' })
+  const [overrideForm, setOverrideForm] = useState({ custom_name: '', custom_series: '', custom_reps: '', notes: '', custom_video_url: '' })
   const [toast, setToast] = useState('')
   const [sessionCount, setSessionCount] = useState(0)
   const chartRef = useRef(null)
@@ -97,6 +97,7 @@ export default function TeacherDashboard() {
       custom_series: overrideForm.custom_series ? Number(overrideForm.custom_series) : null,
       custom_reps: overrideForm.custom_reps ? Number(overrideForm.custom_reps) : null,
       notes: overrideForm.notes || null,
+      custom_video_url: overrideForm.custom_video_url || null,
       updated_at: new Date().toISOString(),
     }, { onConflict: 'student_id,exercise_id' })
     setShowOverrideModal(false)
@@ -120,6 +121,7 @@ export default function TeacherDashboard() {
       custom_series: existing?.custom_series || ex.series,
       custom_reps: existing?.custom_reps || ex.reps,
       notes: existing?.notes || '',
+      custom_video_url: existing?.custom_video_url || '',
     })
     setOverrideSearch(nameVal)
     setShowOverrideModal(true)
@@ -482,6 +484,12 @@ export default function TeacherDashboard() {
                 <label className="label">Notas (opcional)</label>
                 <textarea className="input resize-none" rows={2} value={overrideForm.notes}
                   onChange={e => setOverrideForm(p => ({ ...p, notes: e.target.value }))} />
+              </div>
+              <div>
+                <label className="label">Video YouTube (opcional)</label>
+                <input className="input" placeholder="https://youtube.com/..."
+                  value={overrideForm.custom_video_url}
+                  onChange={e => setOverrideForm(p => ({ ...p, custom_video_url: e.target.value }))} />
               </div>
               {overrides[editingOverride.id] && (
                 <button type="button" onClick={() => { deleteOverride(editingOverride.id); setShowOverrideModal(false) }}
