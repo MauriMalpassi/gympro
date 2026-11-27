@@ -115,7 +115,7 @@ export default function StudentRoutine() {
   baseExercises.forEach(ex => {
     const ov = overrideMap[ex.id]
     if (ov) {
-      if (ov.custom_name) { ex.name = ov.custom_name; ex.video_url = null }
+      if (ov.custom_name) { ex.name = ov.custom_name; ex.video_url = videoByName[ov.custom_name.trim().toLowerCase()] || null }
       if (ov.custom_series) ex.series = ov.custom_series
       if (ov.custom_reps) ex.reps = ov.custom_reps
       if (ov.notes) ex.description = ov.notes
