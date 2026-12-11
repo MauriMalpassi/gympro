@@ -153,7 +153,7 @@ export default function RutinasPage() {
 
       // 4. UPDATE en paralelo (en lotes de 10 para no saturar)
       for (const { id: exId, data: mex } of toUpdate) {
-        await supabase.from('exercises').update({
+        const { error: upErr } = await supabase.from('exercises').update({
           training_day_id: mex.training_day_id,
           block_name: mex.block_name,
           block_order: mex.block_order,
@@ -163,12 +163,14 @@ export default function RutinasPage() {
           muscle_group: mex.muscle_group,
           video_url: mex.video_url,
           description: mex.description || null,
+          monthly_routine_id: id,
         }).eq('id', exId)
+        if (upErr) throw new Error('UPDATE ' + mex.name + ': ' + upErr.message)
       }
 
       // 5. INSERT ejercicios nuevos
       if (toInsert.length) {
-        await supabase.from('exercises').insert(
+        const { error: insErr } = await supabase.from('exercises').insert(
           toInsert.map(mex => ({
             training_day_id: mex.training_day_id,
             block_name: mex.block_name,
@@ -180,8 +182,10 @@ export default function RutinasPage() {
             muscle_group: mex.muscle_group,
             video_url: mex.video_url,
             description: mex.description || null,
+            monthly_routine_id: id,
           }))
         )
+        if (insErr) throw new Error('INSERT: ' + insErr.message)
       }
 
       loadData()
